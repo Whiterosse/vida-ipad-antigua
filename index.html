@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Panel">
+<style>
+html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:-apple-system,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}
+#pantalla{position:absolute;left:0;top:0;right:0;bottom:0}
+.vista{display:none;position:absolute;left:0;top:0;right:0;bottom:56px}
+.vista.on{display:block}
+#barra{position:absolute;left:0;right:0;bottom:0;height:56px;background:#111;border-top:1px solid #222;display:-webkit-box;display:-webkit-flex;display:flex}
+#barra div{-webkit-box-flex:1;-webkit-flex:1;flex:1;text-align:center;line-height:56px;font-size:18px;color:#888}
+#barra div.on{color:#fff;background:#222}
+/* reloj */
+#reloj{height:100%;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;-webkit-box-align:center;-webkit-align-items:center;align-items:center}
+#hora{font-family:Menlo,Courier,monospace;font-size:21vw;font-weight:bold;color:#ff2a2a;letter-spacing:.02em;text-shadow:0 0 18px rgba(255,42,42,.55)}
+#fecha{margin-top:1vw;font-size:4vw;color:#9a9a9a}
+/* galeria */
+#galeria{background:#000}
+#galeria img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;opacity:0;-webkit-transition:opacity 1.2s;transition:opacity 1.2s}
+#galeria img.on{opacity:1}
+#galeria .vacio{position:absolute;left:10%;right:10%;top:40%;text-align:center;font-size:22px;color:#888;line-height:1.4}
+#galhora{position:absolute;right:16px;bottom:12px;font-family:Menlo,Courier,monospace;font-size:22px;color:#fff;opacity:.55;text-shadow:0 0 6px #000}
+/* control */
+#control{overflow:auto;-webkit-overflow-scrolling:touch}
+#cuadro{max-width:560px;margin:0 auto;padding:10px 14px}
+.fila{display:-webkit-box;display:-webkit-flex;display:flex;margin:0 -5px}
+.b{-webkit-box-flex:1;-webkit-flex:1;flex:1;margin:5px;height:68px;line-height:68px;text-align:center;font-size:22px;background:#2a2a2a;border-radius:12px;color:#fff}
+.b:active,.b.pulso{background:#4a7bd0}
+.b.rojo{background:#7a1f1f}
+.b.peq{height:52px;line-height:52px;font-size:17px}
+.b.vacio{background:transparent}
+.sep{height:10px}
+#estado{text-align:center;font-size:15px;padding:6px;color:#888;height:20px}
+#estado.mal{color:#ff6b6b}
+#estado.bien{color:#6bd36b}
+</style>
+</head>
+<body>
+<div id="pantalla">
+
+<div id="v-reloj" class="vista on">
+  <div id="reloj"><div id="hora">--:--</div><div id="fecha"></div></div>
+</div>
+
+<div id="v-fotos" class="vista">
+  <div id="galeria"><div class="vacio" id="vacio">Aun no hay fotos.<br>Copia imagenes a la carpeta "fotos" del programa.</div>
+  <img id="f0" alt=""><img id="f1" alt=""><div id="galhora"></div></div>
+</div>
+
+<div id="v-control" class="vista">
+ <div id="control"><div id="cuadro">
+  <div id="estado">...</div>
+  <div class="fila"><div class="b rojo peq" data-k="power">Encender/Apagar</div><div class="b peq" data-k="entrada">Entrada</div><div class="b peq" data-k="home">Inicio</div></div>
+  <div class="sep"></div>
+  <div class="fila"><div class="b vacio"></div><div class="b" data-k="arriba" data-rep="1">&#9650;</div><div class="b vacio"></div></div>
+  <div class="fila"><div class="b" data-k="izquierda" data-rep="1">&#9664;</div><div class="b" data-k="ok">OK</div><div class="b" data-k="derecha" data-rep="1">&#9654;</div></div>
+  <div class="fila"><div class="b peq" data-k="atras">Atras</div><div class="b" data-k="abajo" data-rep="1">&#9660;</div><div class="b peq" data-k="menu">Menu</div></div>
+  <div class="sep"></div>
+  <div class="fila"><div class="b" data-k="vol_menos" data-rep="1">Vol -</div><div class="b peq" data-k="silencio">Silencio</div><div class="b" data-k="vol_mas" data-rep="1">Vol +</div></div>
+  <div class="fila"><div class="b" data-k="canal_menos" data-rep="1">Canal -</div><div class="b vacio"></div><div class="b" data-k="canal_mas" data-rep="1">Canal +</div></div>
+  <div class="sep"></div>
+  <div class="fila"><div class="b peq" data-app="tv">Ver TV</div><div class="b peq" data-app="youtube">YouTube</div><div class="b peq" data-app="aptoide">Aptoide</div></div>
+ </div></div>
+</div>
+
+</div>
+<div id="barra"><div class="on" data-v="reloj">Reloj</div><div data-v="fotos">Fotos</div><div data-v="control">Control TV</div></div>
+
+<script>
+(function () {
+  var INTERVALO_FOTO = 120000; // 2 minutos
+  var DIAS = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+  var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var vistaActual = 'reloj';
+
+  function $(id) { return document.getElementById(id); }
+  function dos(n) { return n < 10 ? '0' + n : '' + n; }
+
+  /* ---------- peticiones ---------- */
+  function pedir(metodo, url, cb) {
+    var x = new XMLHttpRequest();
+    x.open(metodo, url, true);
+    x.timeout = 12000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) { return; }
+      var d = null;
+      try { d = JSON.parse(x.responseText); } catch (e) { d = null; }
+      if (cb) { cb(x.status === 200 ? d : null); }
+    };
+    x.send(null);
+  }
+
+  /* ---------- reloj ---------- */
+  function tick() {
+    var d = new Date();
+    var h = d.getHours(), pm = h >= 12;
+    h = h % 12; if (h === 0) { h = 12; }
+    var punto = d.getSeconds() % 2 === 0 ? ':' : ' ';
+    $('hora').innerHTML = dos(h) + punto + dos(d.getMinutes());
+    $('fecha').innerHTML = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' ' + d.getFullYear() + (pm ? ' &middot; p. m.' : ' &middot; a. m.');
+    $('galhora').innerHTML = dos(h) + ':' + dos(d.getMinutes());
+  }
+  setInterval(tick, 1000);
+  tick();
+
+  /* ---------- pestanas ---------- */
+  function mostrar(v) {
+    vistaActual = v;
+    var vs = document.querySelectorAll('.vista');
+    var i;
+    for (i = 0; i < vs.length; i++) { vs[i].className = 'vista' + (vs[i].id === 'v-' + v ? ' on' : ''); }
+    var bs = document.querySelectorAll('#barra div');
+    for (i = 0; i < bs.length; i++) { bs[i].className = bs[i].getAttribute('data-v') === v ? 'on' : ''; }
+    if (v === 'control') { revisarEstado(); }
+    if (v === 'fotos') { cargarFotos(); }
+  }
+  (function () {
+    var bs = document.querySelectorAll('#barra div');
+    for (var i = 0; i < bs.length; i++) {
+      (function (el) { el.addEventListener('click', function () { mostrar(el.getAttribute('data-v')); }, false); })(bs[i]);
+    }
+  })();
+
+  /* ---------- galeria ---------- */
+  var fotos = [], idx = -1, capa = 0, ultimaCarga = 0, timerFoto = null;
+
+  function mezclar(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function ancho() { return Math.min(2048, Math.round(Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1))); }
+
+  function siguienteFoto() {
+    if (!fotos.length) { return; }
+    idx = (idx + 1) % fotos.length;
+    var nueva = $('f' + (1 - capa)), vieja = $('f' + capa);
+    nueva.onload = function () {
+      nueva.className = 'on';
+      vieja.className = '';
+      capa = 1 - capa;
+    };
+    nueva.src = '/fotos/' + fotos[idx].split('/').map(encodeURIComponent).join('/') + '?w=' + ancho();
+  }
+
+  function cargarFotos() {
+    var ahora = new Date().getTime();
+    if (ahora - ultimaCarga < 60000 && fotos.length) { return; }
+    pedir('GET', '/api/fotos', function (d) {
+      ultimaCarga = new Date().getTime();
+      if (!d || !d.fotos) { return; }
+      var eraVacio = fotos.length === 0;
+      if (d.fotos.join('|') !== fotos.join('|')) { fotos = mezclar(d.fotos.slice()); idx = -1; }
+      $('vacio').style.display = fotos.length ? 'none' : 'block';
+      if (fotos.length && (eraVacio || idx < 0)) { siguienteFoto(); }
+    });
+  }
+  timerFoto = setInterval(function () {
+    if (vistaActual === 'fotos') { siguienteFoto(); }
+  }, INTERVALO_FOTO);
+  // recarga la lista de vez en cuando por si agregas fotos nuevas
+  setInterval(function () { if (vistaActual === 'fotos') { cargarFotos(); } }, 300000);
+
+  /* ---------- control del TV ---------- */
+  function estado(txt, clase) { var e = $('estado'); e.innerHTML = txt; e.className = clase || ''; }
+
+  function revisarEstado() {
+    pedir('GET', '/api/estado', function (d) {
+      if (!d) { estado('Sin conexion con el PC', 'mal'); }
+      else if (d.tv) { estado('TV conectado', 'bien'); }
+      else { estado('El TV no responde (se reintentara al pulsar)', 'mal'); }
+    });
+  }
+
+  function enviar(url) {
+    pedir('POST', url, function (d) {
+      if (!d) { estado('Sin conexion con el PC', 'mal'); }
+      else if (!d.ok) { estado(d.msg, 'mal'); }
+      else { estado('Enviado', 'bien'); }
+    });
+  }
+
+  function enlazarBoton(el) {
+    var k = el.getAttribute('data-k'), app = el.getAttribute('data-app');
+    var rep = el.getAttribute('data-rep'), t1 = null, t2 = null, activo = false;
+
+    function parar() {
+      activo = false;
+      el.className = el.className.replace(' pulso', '');
+      if (t1) { clearTimeout(t1); t1 = null; }
+      if (t2) { clearInterval(t2); t2 = null; }
+    }
+    function inicio(ev) {
+      if (activo) { return; }
+      if (ev && ev.preventDefault) { ev.preventDefault(); }
+      activo = true;
+      el.className += ' pulso';
+      if (navigator.vibrate) { navigator.vibrate(15); }
+      if (app) { enviar('/api/app?n=' + app); return; }
+      enviar('/api/tecla?k=' + k);
+      if (rep) { // mantener pulsado = repetir
+        t1 = setTimeout(function () {
+          t2 = setInterval(function () { enviar('/api/tecla?k=' + k + '&rep=1'); }, 220);
+        }, 500);
+      }
+    }
+    el.addEventListener('touchstart', inicio, false);
+    el.addEventListener('touchend', parar, false);
+    el.addEventListener('touchcancel', parar, false);
+    el.addEventListener('mousedown', inicio, false); // por si se prueba en PC
+    el.addEventListener('mouseup', parar, false);
+    el.addEventListener('mouseleave', parar, false);
+  }
+  (function () {
+    var bs = document.querySelectorAll('.b[data-k], .b[data-app]');
+    for (var i = 0; i < bs.length; i++) { enlazarBoton(bs[i]); }
+  })();
+
+  // evita el rebote/zoom de Safari en las vistas que no se desplazan
+  document.addEventListener('touchmove', function (e) {
+    var el = e.target, ok = false;
+    while (el) { if (el.id === 'control') { ok = true; break; } el = el.parentNode; }
+    if (!ok) { e.preventDefault(); }
+  }, false);
+
+  // pestana inicial opcional: /#fotos, /#control
+  var h = (location.hash || '').replace('#', '');
+  if (h === 'fotos' || h === 'control' || h === 'reloj') { mostrar(h); }
+})();
+</script>
+</body>
+</html>
