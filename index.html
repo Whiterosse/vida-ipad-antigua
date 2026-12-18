@@ -38,6 +38,58 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:
 #estado{text-align:center;font-size:15px;padding:6px;color:#888;height:20px}
 #estado.mal{color:#ff6b6b}
 #estado.bien{color:#6bd36b}
+
+/* companero */
+#companero{background:#153250;overflow:hidden}
+#chora{position:absolute;right:16px;top:10px;font-family:Menlo,Courier,monospace;font-size:26px;font-weight:bold;color:#ff2a2a;text-shadow:0 0 10px rgba(255,42,42,.5)}
+#chint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:14px;color:#8fb3d6}
+#cscale{position:absolute;left:50%;top:50%;width:0;height:0;-webkit-transform:scale(4);transform:scale(4)}
+#cscene{position:absolute;left:-160px;top:-160px;width:320px;height:320px;-webkit-perspective:1100px;perspective:1100px}
+#cscene,#cscene *{box-sizing:border-box;margin:0;padding:0}
+#crig{position:absolute;left:160px;top:160px;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;-webkit-animation:csway 9s ease-in-out infinite;animation:csway 9s ease-in-out infinite}
+#chead{position:absolute;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;-webkit-animation:cbob 2.4s ease-in-out infinite;animation:cbob 2.4s ease-in-out infinite}
+#cscene .box{position:absolute;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;left:0;top:0}
+#cscene .face{position:absolute}
+#cscene .head{width:80px;height:80px;margin-left:-40px;margin-top:-40px}
+#cscene .head .front{width:80px;height:80px;background:#d99b66;-webkit-transform:translateZ(40px);transform:translateZ(40px)}
+#cscene .head .back{width:80px;height:80px;background:#2b1a10;-webkit-transform:rotateY(180deg) translateZ(40px);transform:rotateY(180deg) translateZ(40px)}
+#cscene .head .right{width:80px;height:80px;background:#c2834e;-webkit-transform:rotateY(90deg) translateZ(40px);transform:rotateY(90deg) translateZ(40px)}
+#cscene .head .left{width:80px;height:80px;background:#c2834e;-webkit-transform:rotateY(-90deg) translateZ(40px);transform:rotateY(-90deg) translateZ(40px)}
+#cscene .head .top{width:80px;height:80px;background:#2b1a10;-webkit-transform:rotateX(90deg) translateZ(40px);transform:rotateX(90deg) translateZ(40px)}
+#cscene .head .bottom{width:80px;height:80px;background:#c2834e;-webkit-transform:rotateX(-90deg) translateZ(40px);transform:rotateX(-90deg) translateZ(40px)}
+#cscene .eye{position:absolute;width:16px;height:10px;background:#fff;top:38px;-webkit-animation:cblink 4s infinite;animation:cblink 4s infinite}
+#cscene .eye.l{left:14px}
+#cscene .eye.r{right:14px;-webkit-animation-delay:.05s;animation-delay:.05s}
+#cscene .pupil{position:absolute;width:9px;height:10px;background:#23150c;right:2px;-webkit-transition:-webkit-transform .35s;transition:transform .35s}
+#cscene .eye.r .pupil{right:auto;left:2px}
+#cscene .brow{position:absolute;width:18px;height:5px;background:#2b1a10;top:30px;-webkit-transition:-webkit-transform .25s;transition:transform .25s}
+#cscene .brow.l{left:13px}
+#cscene .brow.r{right:13px}
+#chead.alegre .brow{-webkit-transform:translateY(-5px);transform:translateY(-5px)}
+#cscene .nose{position:absolute;width:10px;height:10px;background:#c2834e;top:48px;left:35px}
+#cscene .mouth{position:absolute;width:24px;height:6px;background:#8f4e32;top:63px;left:28px;border-bottom:3px solid #69341e;-webkit-transform-origin:50% 0;transform-origin:50% 0}
+#chead.habla .mouth{-webkit-animation:cmouth .32s ease-in-out infinite;animation:cmouth .32s ease-in-out infinite}
+#cscene .hair-cap{width:86px;height:24px;margin-left:-43px;margin-top:-46px}
+#cscene .hair-cap .front{width:86px;height:24px;background:#2b1a10;-webkit-transform:translateZ(43px);transform:translateZ(43px)}
+#cscene .hair-cap .back{width:86px;height:24px;background:#3d2618;-webkit-transform:rotateY(180deg) translateZ(43px);transform:rotateY(180deg) translateZ(43px)}
+#cscene .hair-cap .right{width:86px;height:24px;background:#2b1a10;-webkit-transform:rotateY(90deg) translateZ(43px);transform:rotateY(90deg) translateZ(43px)}
+#cscene .hair-cap .left{width:86px;height:24px;background:#2b1a10;-webkit-transform:rotateY(-90deg) translateZ(43px);transform:rotateY(-90deg) translateZ(43px)}
+#cscene .hair-cap .top{width:86px;height:86px;background:#3d2618;-webkit-transform:rotateX(90deg) translateZ(12px);transform:rotateX(90deg) translateZ(12px)}
+#cscene .curl1{width:34px;height:10px;margin-left:-28px;margin-top:-54px}
+#cscene .curl1 .front{width:34px;height:10px;background:#3d2618;-webkit-transform:translateZ(18px);transform:translateZ(18px)}
+#cscene .curl1 .top{width:34px;height:36px;background:#2b1a10;-webkit-transform:rotateX(90deg) translateZ(5px);transform:rotateX(90deg) translateZ(5px)}
+#cscene .curl2{width:30px;height:12px;margin-left:4px;margin-top:-56px}
+#cscene .curl2 .front{width:30px;height:12px;background:#2b1a10;-webkit-transform:translateZ(14px);transform:translateZ(14px)}
+#cscene .curl2 .top{width:30px;height:32px;background:#3d2618;-webkit-transform:rotateX(90deg) translateZ(6px);transform:rotateX(90deg) translateZ(6px)}
+#cscene .shair{position:absolute;width:32px;height:36px;background:#2b1a10;top:20px;right:0}
+@-webkit-keyframes cbob{0%,100%{-webkit-transform:translate3d(0,0,0) rotateY(-3deg)}50%{-webkit-transform:translate3d(0,-3px,0) rotateY(3deg)}}
+@keyframes cbob{0%,100%{transform:translate3d(0,0,0) rotateY(-3deg)}50%{transform:translate3d(0,-3px,0) rotateY(3deg)}}
+@-webkit-keyframes csway{0%,100%{-webkit-transform:rotateX(-6deg) rotateY(-22deg)}50%{-webkit-transform:rotateX(-2deg) rotateY(22deg)}}
+@keyframes csway{0%,100%{transform:rotateX(-6deg) rotateY(-22deg)}50%{transform:rotateX(-2deg) rotateY(22deg)}}
+@-webkit-keyframes cblink{0%,92%,100%{-webkit-transform:scaleY(1)}95%{-webkit-transform:scaleY(.1)}}
+@keyframes cblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@-webkit-keyframes cmouth{0%,100%{-webkit-transform:scaleY(1)}50%{-webkit-transform:scaleY(2.4)}}
+@keyframes cmouth{0%,100%{transform:scaleY(1)}50%{transform:scaleY(2.4)}}
 </style>
 </head>
 <body>
@@ -69,7 +121,23 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:
 </div>
 
 </div>
-<div id="barra"><div class="on" data-v="reloj">Reloj</div><div data-v="fotos">Fotos</div><div data-v="control">Control TV</div></div>
+
+<div id="v-companero" class="vista">
+ <div id="companero" style="position:absolute;left:0;top:0;right:0;bottom:0">
+  <div id="chora"></div>
+  <div id="cscale"><div id="cscene"><div id="crig"><div id="chead">
+    <div class="box head">
+      <div class="face front"><div class="brow l"></div><div class="brow r"></div><div class="eye l"><div class="pupil" id="pl"></div></div><div class="eye r"><div class="pupil" id="pr"></div></div><div class="nose"></div><div class="mouth"></div></div>
+      <div class="face back"></div><div class="face right"><div class="shair"></div></div><div class="face left"><div class="shair"></div></div><div class="face top"></div><div class="face bottom"></div>
+    </div>
+    <div class="box hair-cap"><div class="face front"></div><div class="face back"></div><div class="face right"></div><div class="face left"></div><div class="face top"></div></div>
+    <div class="box curl1"><div class="face front"></div><div class="face top"></div></div>
+    <div class="box curl2"><div class="face front"></div><div class="face top"></div></div>
+  </div></div></div></div>
+  <div id="chint">Toca la pantalla para que reaccione</div>
+ </div>
+</div>
+<div id="barra"><div class="on" data-v="reloj">Reloj</div><div data-v="fotos">Fotos</div><div data-v="companero">Compañero</div><div data-v="control">Control TV</div></div>
 
 <script>
 (function () {
@@ -104,6 +172,7 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:
     $('hora').innerHTML = dos(h) + punto + dos(d.getMinutes());
     $('fecha').innerHTML = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' ' + d.getFullYear() + (pm ? ' &middot; p. m.' : ' &middot; a. m.');
     $('galhora').innerHTML = dos(h) + ':' + dos(d.getMinutes());
+    $('chora').innerHTML = dos(h) + ':' + dos(d.getMinutes());
   }
   setInterval(tick, 1000);
   tick();
@@ -118,6 +187,7 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:
     for (i = 0; i < bs.length; i++) { bs[i].className = bs[i].getAttribute('data-v') === v ? 'on' : ''; }
     if (v === 'control') { revisarEstado(); }
     if (v === 'fotos') { cargarFotos(); }
+    if (v === 'companero') { ajustarCompanero(); }
   }
   (function () {
     var bs = document.querySelectorAll('#barra div');
@@ -167,6 +237,37 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:
   }, INTERVALO_FOTO);
   // recarga la lista de vez en cuando por si agregas fotos nuevas
   setInterval(function () { if (vistaActual === 'fotos') { cargarFotos(); } }, 300000);
+
+
+  /* ---------- companero ---------- */
+  function ajustarCompanero() {
+    var w = window.innerWidth, hh = window.innerHeight - 56;
+    var esc = Math.min(w, hh) / 135;
+    var el = $('cscale');
+    el.style.webkitTransform = 'scale(' + esc + ')';
+    el.style.transform = 'scale(' + esc + ')';
+  }
+  window.addEventListener('resize', ajustarCompanero, false);
+  window.addEventListener('orientationchange', ajustarCompanero, false);
+  ajustarCompanero();
+
+  var cabeza = $('chead'), pL = $('pl'), pR = $('pr'), tHabla = null;
+  function mirar() {
+    if (vistaActual !== 'companero') { return; }
+    var dx = Math.round(Math.random() * 6 - 3), dy = Math.round(Math.random() * 2 - 1);
+    var t = 'translate(' + dx + 'px,' + dy + 'px)';
+    pL.style.webkitTransform = t; pL.style.transform = t;
+    pR.style.webkitTransform = t; pR.style.transform = t;
+  }
+  setInterval(mirar, 2600);
+
+  function reaccionar() {
+    cabeza.className = 'alegre habla';
+    if (tHabla) { clearTimeout(tHabla); }
+    tHabla = setTimeout(function () { cabeza.className = ''; tHabla = null; }, 2400);
+  }
+  $('companero').addEventListener('click', reaccionar, false);
+  setInterval(function () { if (vistaActual === 'companero' && !tHabla) { reaccionar(); } }, 45000);
 
   /* ---------- control del TV ---------- */
   function estado(txt, clase) { var e = $('estado'); e.innerHTML = txt; e.className = clase || ''; }
@@ -232,7 +333,7 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:
 
   // pestana inicial opcional: /#fotos, /#control
   var h = (location.hash || '').replace('#', '');
-  if (h === 'fotos' || h === 'control' || h === 'reloj') { mostrar(h); }
+  if (h === 'fotos' || h === 'control' || h === 'reloj' || h === 'companero') { mostrar(h); }
 })();
 </script>
 </body>
