@@ -25,6 +25,13 @@ Put `.jpg/.png/.gif` files in `fotos/` (subfolders allowed).
 
 Tips for an always-on tablet: keep it plugged in, low brightness, Auto-Lock = Never, Guided Access (triple-click Home) to pin the page.
 
+## Reparación automática / Self-healing
+Every minute, and right after a failed button press, the server checks the TV:
+- **Cambio de IP / IP change**: set `"tv_mac"` (the TV's WiFi MAC, e.g. `"aa:bb:cc:dd:ee:ff"`) in `config.json`. If the TV gets a new IP, the server scans the local /24 for the adb port and only accepts the device with that MAC. Empty = disabled. The new IP is kept in memory; `config.json` is not rewritten.
+- **Reloj en 1970 / Clock reset to 1970**: some TVs lose their clock, which breaks TLS (the Google TV phone app stops connecting). If the date is before 2020 and automatic time is on, the server toggles `auto_time` so the TV asks for the time again.
+
+Tests: `python -m unittest`
+
 ## Seguridad / Security
 No authentication: anyone on your LAN with the URL can use the remote. Do **not** expose the port to the internet. The server only accepts a fixed whitelist of key names and apps (see `TECLAS` and `APPS` in `server.py`); it never runs free-form commands, and photo paths are checked against directory traversal.
 
