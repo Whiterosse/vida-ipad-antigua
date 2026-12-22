@@ -12,11 +12,13 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import socket
 import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -26,6 +28,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 CONFIG = {
     "adb": "adb",                 # ruta a adb(.exe) / path to adb(.exe); "adb" if it is in PATH
     "tv": "192.168.1.100:5555",   # IP:puerto del TV / TV IP:port
+    "tv_mac": "",                 # MAC WiFi del TV; permite encontrarlo si cambia de IP / TV WiFi MAC
     "puerto": 8080,
     "fotos": "fotos",
     "ancho_max": 1600,
@@ -57,9 +60,21 @@ APPS = {
     "aptoide": ["monkey", "-p", "cm.aptoidetv.pt.top_tech", "-c", "android.intent.category.LAUNCHER", "1"],
     "play": ["monkey", "-p", "com.android.vending", "-c", "android.intent.category.LAUNCHER", "1"],
     "ajustes": ["am", "start", "-a", "android.settings.SETTINGS"],
+    # Pronto activar la recepcion de audio tipo bot-agente
 }
 
 _adb_lock = threading.Lock()
+
+# --- Vigilante: vuelve a encontrar el TV si cambia de IP y corrige su reloj ---
+CADA_REVISION = 60          # segundos entre revisiones
+ESPERA_BUSQUEDA = 300       # minimo entre busquedas en la red si nadie usa el control
+ESPERA_BUSQUEDA_USO = 30    # minimo entre busquedas si acaba de fallar un boton
+ESPERA_HORA = 600           # minimo entre intentos de corregir la hora
+HORA_MINIMA = 1577836800    # 2020-01-01 UTC: una fecha anterior indica un reloj sin ajustar
+
+_despertar = threading.Event()
+_ultima_busqueda = float("-inf")
+_ultima_hora = float("-inf")
 
 
 def _ejecutar(args, timeout=10):
@@ -90,6 +105,7 @@ def adb_tv(args, repetir=False):
                     _ejecutar(["connect", CONFIG["tv"]], timeout=6)
                 except Exception:
                     pass
+        _despertar.set()  # que el vigilante lo busque ya, sin esperar a la proxima revision
         return False, "El TV no responde"
     finally:
         _adb_lock.release()
@@ -105,6 +121,135 @@ def tv_conectado():
         if len(partes) >= 2 and partes[0] == CONFIG["tv"] and partes[1] == "device":
             return True
     return False
+
+
+def normalizar_mac(mac):
+    """'AA-BB-CC-1-DD-EE' y 'aa:bb:cc:01:dd:ee' -> 'aabbcc01ddee'."""
+    return "".join(p.zfill(2) for p in re.split("[:-]", mac.strip().lower()) if p)
+
+
+def leer_arp(texto):
+    """Convierte la salida de 'arp -a' (Windows, Linux o macOS) en {ip: mac}."""
+    tabla = {}
+    for linea in texto.splitlines():
+        ip = re.search(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", linea)
+        mac = re.search(r"\b[0-9a-fA-F]{1,2}(?:[:-][0-9a-fA-F]{1,2}){5}\b", linea)
+        if ip and mac:
+            tabla[ip.group()] = normalizar_mac(mac.group())
+    return tabla
+
+
+def tabla_arp():
+    flags = 0x08000000 if os.name == "nt" else 0
+    try:
+        r = subprocess.run(["arp", "-a"], capture_output=True, timeout=10, creationflags=flags)
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    # Solo interesan IP y MAC (ASCII); las tildes de Windows no deben provocar un error.
+    return leer_arp(r.stdout.decode("ascii", "replace"))
+
+
+def _puerto_abierto(ip, puerto):
+    try:
+        with socket.create_connection((ip, puerto), timeout=0.6):
+            return True
+    except OSError:
+        return False
+
+
+def buscar_tv():
+    """Busca en la red local (/24) el equipo con la MAC del TV y adb abierto. Devuelve 'IP:puerto' o None."""
+    mac = normalizar_mac(CONFIG["tv_mac"])
+    propia = ip_local()
+    if not mac or propia.count(".") != 3:
+        return None
+    puerto = int(CONFIG["tv"].rpartition(":")[2])
+    base = propia.rpartition(".")[0]
+    ips = ["%s.%d" % (base, n) for n in range(1, 255)]
+    with ThreadPoolExecutor(max_workers=64) as grupo:
+        abiertas = [ip for ip, ok in zip(ips, grupo.map(lambda ip: _puerto_abierto(ip, puerto), ips)) if ok]
+    tabla = tabla_arp()  # el sondeo anterior acaba de actualizarla
+    for ip in abiertas:
+        if tabla.get(ip) == mac:
+            return "%s:%d" % (ip, puerto)
+    return None
+
+
+def ip_es_de_otro():
+    """True si la IP configurada pertenece ahora a otro aparato (el router la reasigno)."""
+    mac = normalizar_mac(CONFIG["tv_mac"])
+    actual = tabla_arp().get(CONFIG["tv"].rpartition(":")[0]) if mac else None
+    return actual is not None and actual != mac
+
+
+def _shell_tv(orden):
+    """Ejecuta una orden FIJA del programa en el TV. Devuelve su salida, o None si falla."""
+    try:
+        r = _ejecutar(["-s", CONFIG["tv"], "shell", orden], timeout=6)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def conectar_tv():
+    """Comprueba que el TV contesta de verdad ('adb devices' puede mostrar conexiones muertas)."""
+    if _shell_tv("echo ok") == "ok":
+        return True
+    try:
+        _ejecutar(["disconnect", CONFIG["tv"]], timeout=6)
+        _ejecutar(["connect", CONFIG["tv"]], timeout=6)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return _shell_tv("echo ok") == "ok"
+
+
+def corregir_hora():
+    """Si el reloj del TV volvio a 1970, le hace pedir la hora por internet otra vez.
+    Con el reloj mal, la app Google TV del movil no conecta (la clave TLS 'aun no es valida')."""
+    global _ultima_hora
+    try:
+        hora = int(_shell_tv("date +%s") or "")
+    except ValueError:
+        return False
+    if hora >= HORA_MINIMA or time.monotonic() - _ultima_hora < ESPERA_HORA:
+        return False
+    if _shell_tv("settings get global auto_time") != "1":
+        return False  # el usuario eligio la hora manual: no tocarla
+    _ultima_hora = time.monotonic()
+    _shell_tv("settings put global auto_time 0; sleep 1; settings put global auto_time 1")
+    print("Reloj del TV en una fecha imposible: se pidio la hora por internet")
+    return True
+
+
+def revisar_tv(en_uso=False):
+    """Una pasada del vigilante. Devuelve True si el TV contesta."""
+    global _ultima_busqueda
+    if ip_es_de_otro() or not conectar_tv():
+        espera = ESPERA_BUSQUEDA_USO if en_uso else ESPERA_BUSQUEDA
+        if time.monotonic() - _ultima_busqueda < espera:
+            return False
+        _ultima_busqueda = time.monotonic()
+        nueva = buscar_tv()
+        if not nueva:
+            return False
+        if nueva != CONFIG["tv"]:
+            print("El TV cambio de direccion:", CONFIG["tv"], "->", nueva)
+            CONFIG["tv"] = nueva
+        if not conectar_tv():
+            return False
+    corregir_hora()
+    return True
+
+
+def vigilar_tv():
+    en_uso = True  # al arrancar, buscar sin esperar
+    while True:
+        try:
+            revisar_tv(en_uso)
+        except Exception as e:  # el vigilante no debe morir por un fallo puntual
+            print("Error revisando el TV:", e)
+        en_uso = _despertar.wait(CADA_REVISION)
+        _despertar.clear()
 
 
 def listar_fotos():
@@ -259,10 +404,7 @@ def main():
     if not (os.path.isfile(CONFIG["adb"]) or shutil.which(CONFIG["adb"])):
         print("  AVISO: no encuentro adb; el control del TV no funcionara. Edita config.json.")
     else:
-        try:
-            _ejecutar(["connect", CONFIG["tv"]], timeout=6)
-        except Exception:
-            pass
+        threading.Thread(target=vigilar_tv, daemon=True).start()
     servidor = ThreadingHTTPServer(("0.0.0.0", int(CONFIG["puerto"])), Manejador)
     print()
     print("  En el iPad abre:  http://%s:%s" % (ip_local(), CONFIG["puerto"]))
